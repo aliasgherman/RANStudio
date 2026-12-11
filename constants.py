@@ -10,8 +10,10 @@ Free Software Foundation; either version 2 of the License, or (at your
 option) any later version.
 """
 
-DISTOFFSET = 10  # metres added per technology so stacked sector layers can be told apart
-APPVERSION = "1.3.0"
+DISTOFFSET = (
+    10  # metres added per technology so stacked sector layers can be told apart
+)
+APPVERSION = "1.3.2"
 
 # Example only. Replace it with a SELECT against a database you are allowed to use.
 # Latitude and Longitude are the names the Database tab looks for by default.
