@@ -179,7 +179,7 @@ class TelecomSiteCreator:
             self.dlg.activateWindow()
         except Exception as exc:
             self._log_exception()
-            self.notify("The plugin window could not be opened. {0}".format(exc), level=Qgis.Critical)
+            self.notify("The plugin window could not be opened. {0}".format(exc), level=Qgis.MessageLevel.Critical)
 
     def _wire_dialog(self):
         self.dlg.pb_test_connection.clicked.connect(self.action_test_db_connection)
@@ -227,23 +227,23 @@ class TelecomSiteCreator:
             return
         self._assign_layer(self.dlg.tab3_cb_site_layername, layer, self._tab3_on_layer_changed)
 
-    def notify(self, message, level=Qgis.Info, title=LOG_NAME):
-        durations = {Qgis.Info: 8, Qgis.Success: 10, Qgis.Warning: 14, Qgis.Critical: 0}
+    def notify(self, message, level=Qgis.MessageLevel.Info, title=LOG_NAME):
+        durations = {Qgis.MessageLevel.Info: 8, Qgis.MessageLevel.Success: 10, Qgis.MessageLevel.Warning: 14, Qgis.MessageLevel.Critical: 0}
         duration = durations.get(level, 8)
         self.iface.messageBar().pushMessage(title, message, level=level, duration=duration)
         if self.dlg is not None:
             self.dlg.message_bar.clearWidgets()
             self.dlg.message_bar.pushMessage(title, message, level=level, duration=duration)
 
-    def alert(self, message, level=Qgis.Warning, title=LOG_NAME):
+    def alert(self, message, level=Qgis.MessageLevel.Warning, title=LOG_NAME):
         self.notify(message, level=level, title=title)
-        box_icon = QMessageBox.Critical if level == Qgis.Critical else QMessageBox.Warning
-        QMessageBox(box_icon, title, message, QMessageBox.Ok, self.dlg).exec()
+        box_icon = QMessageBox.Icon.Critical if level == Qgis.MessageLevel.Critical else QMessageBox.Icon.Warning
+        QMessageBox(box_icon, title, message, QMessageBox.StandardButton.Ok, self.dlg).exec()
 
     def _log_exception(self):
-        QgsMessageLog.logMessage(traceback.format_exc(), LOG_NAME, Qgis.Critical)
+        QgsMessageLog.logMessage(traceback.format_exc(), LOG_NAME, Qgis.MessageLevel.Critical)
 
-    def debug_msg(self, messagetext, title=LOG_NAME, level=Qgis.Info):
+    def debug_msg(self, messagetext, title=LOG_NAME, level=Qgis.MessageLevel.Info):
         self.notify(messagetext, level=level, title=title or LOG_NAME)
 
     # ------------------------------------------------------------------
@@ -383,7 +383,7 @@ class TelecomSiteCreator:
             self.process_features()
         except Exception as exc:
             self._log_exception()
-            self.alert("Sites could not be created. {0}".format(exc), level=Qgis.Critical)
+            self.alert("Sites could not be created. {0}".format(exc), level=Qgis.MessageLevel.Critical)
         finally:
             button.setEnabled(True)
 
@@ -412,7 +412,7 @@ class TelecomSiteCreator:
         if text_fields:
             self.notify(
                 "These fields are stored as text and will be converted to numbers: {0}.".format(_join(text_fields)),
-                level=Qgis.Info,
+                level=Qgis.MessageLevel.Info,
             )
 
         total_tech = []
@@ -444,7 +444,7 @@ class TelecomSiteCreator:
         total = layer.featureCount()
         progress = QProgressDialog("Creating site sectors…", "Cancel", 0, max(total, 0), self.dlg)
         progress.setWindowTitle(LOG_NAME)
-        progress.setWindowModality(Qt.WindowModal)
+        progress.setWindowModality(Qt.WindowModality.WindowModal)
         progress.setMinimumDuration(400)
         progress.setValue(0)
 
@@ -519,7 +519,7 @@ class TelecomSiteCreator:
 
         progress.close()
         if cancelled:
-            self.notify("Site creation was cancelled. Nothing was added to the map.", level=Qgis.Info)
+            self.notify("Site creation was cancelled. Nothing was added to the map.", level=Qgis.MessageLevel.Info)
             return
         if drawn == 0:
             self.alert("No sectors were created. Check that latitude and longitude are decimal degrees.")
@@ -545,7 +545,7 @@ class TelecomSiteCreator:
             notes.append("{0} rows were skipped because the beamwidth was too narrow to draw.".format(skipped_shape))
         if band_field:
             notes.append(self._band_size_note(band_sizes, band_labels))
-        level = Qgis.Warning if skipped_coords or skipped_shape or site_layer is None else Qgis.Success
+        level = Qgis.MessageLevel.Warning if skipped_coords or skipped_shape or site_layer is None else Qgis.MessageLevel.Success
         message = " ".join(notes)
         self.dlg.set_site_status(message)
         self.notify(message, level=level)
@@ -592,7 +592,7 @@ class TelecomSiteCreator:
         buffer_settings.setColor(QColor(255, 255, 255))
         text_format.setBuffer(buffer_settings)
         label_settings.setFormat(text_format)
-        label_settings.placement = QgsPalLayerSettings.AroundPoint
+        label_settings.placement = QgsPalLayerSettings.Placement.AroundPoint
         site_vector_layer.setLabelsEnabled(True)
         site_vector_layer.setLabeling(QgsVectorLayerSimpleLabeling(label_settings))
         site_vector_layer.triggerRepaint()
@@ -789,7 +789,7 @@ class TelecomSiteCreator:
             self._run_coverage_work()
         except Exception as exc:
             self._log_exception()
-            self.alert("Coverage simulation failed. {0}".format(exc), level=Qgis.Critical)
+            self.alert("Coverage simulation failed. {0}".format(exc), level=Qgis.MessageLevel.Critical)
         finally:
             button.setEnabled(True)
 
@@ -852,10 +852,10 @@ class TelecomSiteCreator:
                 LOG_NAME,
                 "The frequency values look like gigahertz (the middle sampled value is {0}). "
                 "This tool expects megahertz, for example 1800.\n\nContinue anyway?".format(median_frequency),
-                QMessageBox.Yes | QMessageBox.No,
-                QMessageBox.No,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
             )
-            if answer != QMessageBox.Yes:
+            if answer != QMessageBox.StandardButton.Yes:
                 return
 
         assumptions = []
@@ -876,10 +876,10 @@ class TelecomSiteCreator:
                 self.dlg,
                 LOG_NAME,
                 "Some columns are not mapped, so the simulation will use {0}.\n\nContinue?".format(_join(assumptions)),
-                QMessageBox.Yes | QMessageBox.No,
-                QMessageBox.No,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
             )
-            if answer != QMessageBox.Yes:
+            if answer != QMessageBox.StandardButton.Yes:
                 return
 
         resolution_m = self.dlg.tab3_spin_resolution.value()
@@ -911,11 +911,11 @@ class TelecomSiteCreator:
                 "Large map view",
                 "This will build a {0} by {1} raster ({2:,} pixels) at {3} m. "
                 "It can take a while and use a lot of memory.\n\nContinue?".format(cols, rows, pixels, resolution_m),
-                QMessageBox.Yes | QMessageBox.No,
-                QMessageBox.No,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
             )
-            if answer != QMessageBox.Yes:
-                self.notify("Coverage simulation was not started.", level=Qgis.Info)
+            if answer != QMessageBox.StandardButton.Yes:
+                self.notify("Coverage simulation was not started.", level=Qgis.MessageLevel.Info)
                 return
 
         layer_crs = layer.crs()
@@ -940,7 +940,7 @@ class TelecomSiteCreator:
         total_features = sum(len(items) for items in band_groups.values())
         progress = QProgressDialog("Simulating coverage…", "Cancel", 0, max(total_features, 1), self.dlg)
         progress.setWindowTitle(LOG_NAME)
-        progress.setWindowModality(Qt.WindowModal)
+        progress.setWindowModality(Qt.WindowModality.WindowModal)
         progress.setMinimumDuration(0)
         progress.setValue(0)
 
@@ -1076,7 +1076,7 @@ class TelecomSiteCreator:
 
         progress.close()
         if cancelled and bands_saved == 0:
-            self.notify("Coverage simulation was cancelled. Nothing was added to the map.", level=Qgis.Info)
+            self.notify("Coverage simulation was cancelled. Nothing was added to the map.", level=Qgis.MessageLevel.Info)
             return
         if computed == 0 or bands_saved == 0:
             self.alert(
@@ -1117,12 +1117,12 @@ class TelecomSiteCreator:
         message = "Added coverage for {0} band(s) in the group \"{1}\". {2}".format(
             bands_saved, output_prefix, " ".join(warnings + details)
         ).strip()
-        level = Qgis.Warning if warnings else Qgis.Success
+        level = Qgis.MessageLevel.Warning if warnings else Qgis.MessageLevel.Success
         self.dlg.set_coverage_status(message)
         self.notify(message, level=level)
 
     def _get_point_from_geometry(self, geom):
-        if geom.type() == QgsWkbTypes.PointGeometry:
+        if geom.type() == QgsWkbTypes.GeometryType.PointGeometry:
             if geom.isMultipart():
                 points = geom.asMultiPoint()
                 return points[0] if points else None
@@ -1152,7 +1152,7 @@ class TelecomSiteCreator:
 
         raster_layer = QgsRasterLayer(output_file, layer_name)
         if not raster_layer.isValid():
-            self.notify("Could not load the raster \"{0}\".".format(layer_name), level=Qgis.Warning)
+            self.notify("Could not load the raster \"{0}\".".format(layer_name), level=Qgis.MessageLevel.Warning)
             return
         self.apply_color_ramp_discrete(raster_layer=raster_layer, legend_type=legend_type)
         raster_layer.setOpacity(0.75)
@@ -1182,9 +1182,9 @@ class TelecomSiteCreator:
 
         color_ramp_shader = QgsColorRampShader()
         if use_discrete_colors:
-            color_ramp_shader.setColorRampType(QgsColorRampShader.Discrete)
+            color_ramp_shader.setColorRampType(QgsColorRampShader.ColorRampType.Discrete)
         else:
-            color_ramp_shader.setColorRampType(QgsColorRampShader.Interpolated)
+            color_ramp_shader.setColorRampType(QgsColorRampShader.ColorRampType.Interpolated)
         color_ramp_shader.setColorRampItemList(color_ramp_items)
         shader = QgsRasterShader()
         shader.setRasterShaderFunction(color_ramp_shader)
@@ -1369,10 +1369,10 @@ class TelecomSiteCreator:
                     connection.execute(text("SELECT 1"))
             finally:
                 engine.dispose()
-            self.notify("Database connection succeeded.", level=Qgis.Success)
+            self.notify("Database connection succeeded.", level=Qgis.MessageLevel.Success)
         except Exception as exc:
             self._log_exception()
-            self.alert("Could not connect to the database. {0}".format(self._public_db_error(exc, settings)), level=Qgis.Critical)
+            self.alert("Could not connect to the database. {0}".format(self._public_db_error(exc, settings)), level=Qgis.MessageLevel.Critical)
 
     def action_getDBTable(self):
         ready, message = self._database_dependencies()
@@ -1401,7 +1401,7 @@ class TelecomSiteCreator:
             handle.close()
             headers, count = self._download_query(settings, csv_path)
             if headers is None:
-                self.notify("Download cancelled.", level=Qgis.Info)
+                self.notify("Download cancelled.", level=Qgis.MessageLevel.Info)
                 self._remove_file(csv_path)
                 return
             x_field = settings["x_field"]
@@ -1416,7 +1416,7 @@ class TelecomSiteCreator:
                     self.notify(
                         "The result has no \"{0}\" and \"{1}\" columns. Columns start with: {2}. "
                         "The table was added without points on the map.".format(settings["x_field"], settings["y_field"], preview),
-                        level=Qgis.Warning,
+                        level=Qgis.MessageLevel.Warning,
                     )
                     x_field, y_field = None, None
             else:
@@ -1426,11 +1426,11 @@ class TelecomSiteCreator:
                 return
             self.notify(
                 "Added \"{0}\" with {1} rows. You can draw sectors from it on the Create sites tab.".format(layer_name, count),
-                level=Qgis.Success,
+                level=Qgis.MessageLevel.Success,
             )
         except Exception as exc:
             self._log_exception()
-            self.alert("The table could not be downloaded. {0}".format(self._public_db_error(exc, settings)), level=Qgis.Critical)
+            self.alert("The table could not be downloaded. {0}".format(self._public_db_error(exc, settings)), level=Qgis.MessageLevel.Critical)
             if csv_path:
                 self._remove_file(csv_path)
         finally:
@@ -1442,7 +1442,7 @@ class TelecomSiteCreator:
 
         progress = QProgressDialog("Downloading rows…", "Cancel", 0, 0, self.dlg)
         progress.setWindowTitle(LOG_NAME)
-        progress.setWindowModality(Qt.WindowModal)
+        progress.setWindowModality(Qt.WindowModality.WindowModal)
         progress.setMinimumDuration(0)
         engine = None
         try:
@@ -1507,7 +1507,7 @@ class TelecomSiteCreator:
         QgsApplication.processEvents()
         layer = self.iface.addVectorLayer(uri, layer_name, "delimitedtext")
         if not layer or not layer.isValid():
-            self.alert("The CSV was written but QGIS could not open it as a layer.", level=Qgis.Warning)
+            self.alert("The CSV was written but QGIS could not open it as a layer.", level=Qgis.MessageLevel.Warning)
             return None
         return layer
 

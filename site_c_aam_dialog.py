@@ -57,7 +57,7 @@ def _field_combo():
 def _scroll(inner):
     scroll = QScrollArea()
     scroll.setWidgetResizable(True)
-    scroll.setFrameShape(QFrame.NoFrame)
+    scroll.setFrameShape(QFrame.Shape.NoFrame)
     scroll.setWidget(inner)
     return scroll
 
@@ -73,7 +73,7 @@ class TelecomSiteCreatorDialog(QDialog):
             self.setWindowIcon(QIcon(icon_path))
 
         self.message_bar = QgsMessageBar()
-        self.message_bar.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.message_bar.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.message_bar.setMinimumHeight(32)
 
         self.tab_widget = QTabWidget()
@@ -88,7 +88,7 @@ class TelecomSiteCreatorDialog(QDialog):
             '<a href="https://www.linkedin.com/in/aamhabiby">www.linkedin.com/in/aamhabiby</a>'
         )
         footer_label.setOpenExternalLinks(True)
-        footer_label.setTextInteractionFlags(Qt.TextBrowserInteraction)
+        footer_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
         self.pb_help = QPushButton("Help")
         self.pb_help.clicked.connect(self._open_help)
         self.pb_close = QPushButton("Close")
@@ -130,7 +130,7 @@ class TelecomSiteCreatorDialog(QDialog):
         source = QGroupBox("Site table")
         source_form = QFormLayout(source)
         self.cb_input_layer = QgsMapLayerComboBox()
-        self.cb_input_layer.setFilters(QgsMapLayerProxyModel.VectorLayer)
+        self.cb_input_layer.setFilters(QgsMapLayerProxyModel.Filter.VectorLayer)
         self.cb_input_layer.setShowCrs(True)
         self.cb_input_layer.setToolTip("Vector layer or delimited table that contains one row per cell.")
         self.pb_use_active_site = QPushButton("Use the layer selected in the Layers panel")
@@ -226,7 +226,7 @@ class TelecomSiteCreatorDialog(QDialog):
         source = QGroupBox("Cells to simulate")
         source_form = QFormLayout(source)
         self.tab3_cb_site_layername = QgsMapLayerComboBox()
-        self.tab3_cb_site_layername.setFilters(QgsMapLayerProxyModel.VectorLayer)
+        self.tab3_cb_site_layername.setFilters(QgsMapLayerProxyModel.Filter.VectorLayer)
         self.tab3_cb_site_layername.setShowCrs(True)
         self.tab3_cb_site_layername.setToolTip(
             "Point layer of cells, or a sector layer. Sector polygons are simulated from their centroid."
@@ -341,7 +341,7 @@ class TelecomSiteCreatorDialog(QDialog):
         self.db_port.setValue(3306)
         self.db_user = QLineEdit()
         self.db_password = QLineEdit()
-        self.db_password.setEchoMode(QLineEdit.Password)
+        self.db_password.setEchoMode(QLineEdit.EchoMode.Password)
         self.db_password.setPlaceholderText("not stored unless Remember password is checked")
         self.db_remember = QCheckBox("Remember password in this QGIS user profile")
         self.db_database = QLineEdit()
@@ -364,7 +364,7 @@ class TelecomSiteCreatorDialog(QDialog):
         self.db_sql.setPlainText(DEFAULT_INVENTORY_SQL)
         self.db_sql.setMinimumHeight(140)
         sql_font = QFont()
-        sql_font.setStyleHint(QFont.Monospace)
+        sql_font.setStyleHint(QFont.StyleHint.Monospace)
         sql_font.setFixedPitch(True)
         self.db_sql.setFont(sql_font)
         self.pb_reset_sql = QPushButton("Restore the sample query")
