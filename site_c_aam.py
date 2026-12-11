@@ -1111,9 +1111,7 @@ class TelecomSiteCreator:
             warnings.append("{0} cells were skipped because transmit power was not numeric.".format(bad_power))
         if bad_frequency:
             warnings.append("{0} cells were skipped because frequency was missing or not positive.".format(bad_frequency))
-        if nbiot_repetitions > 1 and not used_nbiot:
-            warnings.append("The NB-IoT repetition factor was not applied, because no cell used an NB-IoT model.")
-        elif used_nbiot and nbiot_repetitions > 1:
+        if used_nbiot and nbiot_repetitions > 1:
             details.append("NB-IoT repetition gain was applied as 10 log10({0}) dB.".format(int(nbiot_repetitions)))
 
         message = "Added coverage for {0} band(s) in the group \"{1}\". {2}".format(
