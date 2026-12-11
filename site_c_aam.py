@@ -99,6 +99,7 @@ COVERAGE_WIDGETS = (
     ("model", "tab3_cb_field_modelname", "propagation model"),
 )
 
+
 class TelecomSiteCreator:
     """QGIS Plugin Implementation."""
 
@@ -107,7 +108,9 @@ class TelecomSiteCreator:
         self.plugin_dir = os.path.dirname(__file__)
         locale = QSettings().value("locale/userLocale") or "en"
         locale = str(locale)[0:2]
-        locale_path = os.path.join(self.plugin_dir, "i18n", "TelecomSiteCreator_{}.qm".format(locale))
+        locale_path = os.path.join(
+            self.plugin_dir, "i18n", "TelecomSiteCreator_{}.qm".format(locale)
+        )
         if os.path.exists(locale_path):
             self.translator = QTranslator()
             self.translator.load(locale_path)
@@ -179,7 +182,10 @@ class TelecomSiteCreator:
             self.dlg.activateWindow()
         except Exception as exc:
             self._log_exception()
-            self.notify("The plugin window could not be opened. {0}".format(exc), level=Qgis.MessageLevel.Critical)
+            self.notify(
+                "The plugin window could not be opened. {0}".format(exc),
+                level=Qgis.MessageLevel.Critical,
+            )
 
     def _wire_dialog(self):
         self.dlg.pb_test_connection.clicked.connect(self.action_test_db_connection)
@@ -188,7 +194,9 @@ class TelecomSiteCreator:
         self.dlg.pb_use_active_site.clicked.connect(self.use_active_for_sites)
         self.dlg.cb_input_layer.layerChanged.connect(self.input_layer_changed)
         self.dlg.pb_use_active_coverage.clicked.connect(self.use_active_for_coverage)
-        self.dlg.tab3_cb_site_layername.layerChanged.connect(self._tab3_on_layer_changed)
+        self.dlg.tab3_cb_site_layername.layerChanged.connect(
+            self._tab3_on_layer_changed
+        )
         self.dlg.tab3_pb_compute_coverage.clicked.connect(self._tab3_run_coverage)
         ready, message = self._database_dependencies()
         if not ready:
@@ -197,8 +205,12 @@ class TelecomSiteCreator:
     def _prefill_layers(self):
         active = self.iface.activeLayer()
         if isinstance(active, QgsVectorLayer):
-            self._assign_layer(self.dlg.cb_input_layer, active, self.input_layer_changed)
-            self._assign_layer(self.dlg.tab3_cb_site_layername, active, self._tab3_on_layer_changed)
+            self._assign_layer(
+                self.dlg.cb_input_layer, active, self.input_layer_changed
+            )
+            self._assign_layer(
+                self.dlg.tab3_cb_site_layername, active, self._tab3_on_layer_changed
+            )
             return
         current = self.dlg.cb_input_layer.currentLayer()
         if isinstance(current, QgsVectorLayer):
@@ -225,23 +237,42 @@ class TelecomSiteCreator:
         if not isinstance(layer, QgsVectorLayer):
             self.alert("Select a vector layer in the Layers panel first.")
             return
-        self._assign_layer(self.dlg.tab3_cb_site_layername, layer, self._tab3_on_layer_changed)
+        self._assign_layer(
+            self.dlg.tab3_cb_site_layername, layer, self._tab3_on_layer_changed
+        )
 
     def notify(self, message, level=Qgis.MessageLevel.Info, title=LOG_NAME):
-        durations = {Qgis.MessageLevel.Info: 8, Qgis.MessageLevel.Success: 10, Qgis.MessageLevel.Warning: 14, Qgis.MessageLevel.Critical: 0}
+        durations = {
+            Qgis.MessageLevel.Info: 8,
+            Qgis.MessageLevel.Success: 10,
+            Qgis.MessageLevel.Warning: 14,
+            Qgis.MessageLevel.Critical: 0,
+        }
         duration = durations.get(level, 8)
-        self.iface.messageBar().pushMessage(title, message, level=level, duration=duration)
+        self.iface.messageBar().pushMessage(
+            title, message, level=level, duration=duration
+        )
         if self.dlg is not None:
             self.dlg.message_bar.clearWidgets()
-            self.dlg.message_bar.pushMessage(title, message, level=level, duration=duration)
+            self.dlg.message_bar.pushMessage(
+                title, message, level=level, duration=duration
+            )
 
     def alert(self, message, level=Qgis.MessageLevel.Warning, title=LOG_NAME):
         self.notify(message, level=level, title=title)
-        box_icon = QMessageBox.Icon.Critical if level == Qgis.MessageLevel.Critical else QMessageBox.Icon.Warning
-        QMessageBox(box_icon, title, message, QMessageBox.StandardButton.Ok, self.dlg).exec()
+        box_icon = (
+            QMessageBox.Icon.Critical
+            if level == Qgis.MessageLevel.Critical
+            else QMessageBox.Icon.Warning
+        )
+        QMessageBox(
+            box_icon, title, message, QMessageBox.StandardButton.Ok, self.dlg
+        ).exec()
 
     def _log_exception(self):
-        QgsMessageLog.logMessage(traceback.format_exc(), LOG_NAME, Qgis.MessageLevel.Critical)
+        QgsMessageLog.logMessage(
+            traceback.format_exc(), LOG_NAME, Qgis.MessageLevel.Critical
+        )
 
     def debug_msg(self, messagetext, title=LOG_NAME, level=Qgis.MessageLevel.Info):
         self.notify(messagetext, level=level, title=title or LOG_NAME)
@@ -254,7 +285,9 @@ class TelecomSiteCreator:
         if not isinstance(layer, QgsVectorLayer):
             layer = self.dlg.cb_input_layer.currentLayer()
         if not isinstance(layer, QgsVectorLayer):
-            self.dlg.set_site_status("Select a vector layer that contains one row per cell.")
+            self.dlg.set_site_status(
+                "Select a vector layer that contains one row per cell."
+            )
             return
         names = [field.name() for field in layer.fields()]
         found = detect_fields(names, SITE_FIELD_SPECS)
@@ -287,7 +320,11 @@ class TelecomSiteCreator:
             "bands": "band",
         }
         filled = [labels[role] for role, name in found.items() if name]
-        missing = [labels[role] for role in ("latitude", "longitude", "azimuth") if not found[role]]
+        missing = [
+            labels[role]
+            for role in ("latitude", "longitude", "azimuth")
+            if not found[role]
+        ]
         count = layer.featureCount()
         count_text = "{0} features".format(count) if count >= 0 else "features"
         parts = ['Layer "{0}" ({1}).'.format(layer.name(), count_text)]
@@ -298,7 +335,9 @@ class TelecomSiteCreator:
         else:
             parts.append("Latitude, longitude, and azimuth are set.")
         if not found["siteid"]:
-            parts.append("No site-id column was found, so site labels will be skipped unless you choose one.")
+            parts.append(
+                "No site-id column was found, so site labels will be skipped unless you choose one."
+            )
         if not found["beamwidth"]:
             parts.append("Beamwidth will use the fixed value.")
         if found["technology"]:
@@ -326,35 +365,56 @@ class TelecomSiteCreator:
         )
         for widget, label in required:
             if not widget.currentField():
-                self.alert("Select the {0} field. It was not detected from the column names.".format(label))
+                self.alert(
+                    "Choose the {0} field. It was not detected from the column names.".format(
+                        label
+                    )
+                )
                 return False
             if not self._field_is_usable_number(layer, widget.currentField()):
                 self.alert(
                     'The {0} field "{1}" has no numeric values in the sampled rows. '
-                    "Pick another column, or fix the values in the table.".format(label, widget.currentField())
+                    "Pick another column, or fix the values in the table.".format(
+                        label, widget.currentField()
+                    )
                 )
                 return False
         if self.dlg.op_beamwidth.isChecked():
             field_name = self.dlg.cb_beamwidth.currentField()
             if not field_name:
-                self.alert("Select the beamwidth field, or turn off the beamwidth column and use the fixed beamwidth.")
+                self.alert(
+                    "Select the beamwidth field, or turn off the beamwidth column and use the fixed beamwidth."
+                )
                 return False
             if not self._field_is_usable_number(layer, field_name):
-                self.alert('The beamwidth field "{0}" is not numeric.'.format(field_name))
+                self.alert(
+                    'The beamwidth field "{0}" is not numeric.'.format(field_name)
+                )
                 return False
         if self.dlg.op_antennasize.isChecked():
             field_name = self.dlg.cb_antennasize_param.currentField()
             if not field_name:
-                self.alert("Select the sector-length field, or use the fixed length instead.")
+                self.alert(
+                    "Select the sector-length field, or use the fixed length instead."
+                )
                 return False
             if not self._field_is_usable_number(layer, field_name):
-                self.alert('The sector-length field "{0}" is not numeric.'.format(field_name))
+                self.alert(
+                    'The sector-length field "{0}" is not numeric.'.format(field_name)
+                )
                 return False
-        if self.dlg.op_technology.isChecked() and not self.dlg.cb_technology.currentField():
-            self.alert("Select the technology field, or turn off one layer per technology.")
+        if (
+            self.dlg.op_technology.isChecked()
+            and not self.dlg.cb_technology.currentField()
+        ):
+            self.alert(
+                "Select the technology field, or turn off one layer per technology."
+            )
             return False
         if self.dlg.op_bands.isChecked() and not self.dlg.cb_bands.currentField():
-            self.alert("Select the band column, or turn off nesting bands. A column named BANDS is used when it exists.")
+            self.alert(
+                "Select the band column, or turn off nesting bands. A column named BANDS is used when it exists."
+            )
             return False
         return True
 
@@ -383,7 +443,10 @@ class TelecomSiteCreator:
             self.process_features()
         except Exception as exc:
             self._log_exception()
-            self.alert("Sites could not be created. {0}".format(exc), level=Qgis.MessageLevel.Critical)
+            self.alert(
+                "Sites could not be created. {0}".format(exc),
+                level=Qgis.MessageLevel.Critical,
+            )
         finally:
             button.setEnabled(True)
 
@@ -393,10 +456,24 @@ class TelecomSiteCreator:
         lon_field = self.dlg.cb_longitude.currentField()
         azimuth_field = self.dlg.cb_azimuth.currentField()
         siteid_field = self.dlg.cb_siteid.currentField()
-        beamwidth_field = self.dlg.cb_beamwidth.currentField() if self.dlg.op_beamwidth.isChecked() else None
-        technology_field = self.dlg.cb_technology.currentField() if self.dlg.op_technology.isChecked() else None
-        antenna_size = self.dlg.cb_antennasize_param.currentField() if self.dlg.op_antennasize.isChecked() else None
-        band_field = self.dlg.cb_bands.currentField() if self.dlg.op_bands.isChecked() else None
+        beamwidth_field = (
+            self.dlg.cb_beamwidth.currentField()
+            if self.dlg.op_beamwidth.isChecked()
+            else None
+        )
+        technology_field = (
+            self.dlg.cb_technology.currentField()
+            if self.dlg.op_technology.isChecked()
+            else None
+        )
+        antenna_size = (
+            self.dlg.cb_antennasize_param.currentField()
+            if self.dlg.op_antennasize.isChecked()
+            else None
+        )
+        band_field = (
+            self.dlg.cb_bands.currentField() if self.dlg.op_bands.isChecked() else None
+        )
         distance_field = self.dlg.sb_size.value()
         fixed_beamwidth = self.dlg.sb_beamwidth.value()
 
@@ -411,13 +488,20 @@ class TelecomSiteCreator:
                 text_fields.append(label)
         if text_fields:
             self.notify(
-                "These fields are stored as text and will be converted to numbers: {0}.".format(_join(text_fields)),
+                "These fields are stored as text and will be converted to numbers: {0}.".format(
+                    _join(text_fields)
+                ),
                 level=Qgis.MessageLevel.Info,
             )
 
         total_tech = []
         if technology_field:
-            total_tech = sorted({_tech_key(feature[technology_field]) for feature in layer.getFeatures()})
+            total_tech = sorted(
+                {
+                    _tech_key(feature[technology_field])
+                    for feature in layer.getFeatures()
+                }
+            )
             if len(total_tech) > 50:
                 self.alert(
                     "This layer has {0} different technology values, so only the combined sector layer will be created.".format(
@@ -434,7 +518,10 @@ class TelecomSiteCreator:
         )
         distances = {}
         if technology_field:
-            distances = {name: (index * DISTOFFSET + distance_field) for index, name in enumerate(total_tech)}
+            distances = {
+                name: (index * DISTOFFSET + distance_field)
+                for index, name in enumerate(total_tech)
+            }
             for index, tech_name in enumerate(total_tech):
                 fill, outline = SECTOR_PALETTE[(index + 1) % len(SECTOR_PALETTE)]
                 vl_d[tech_name], pr_d[tech_name] = self.create_layer(
@@ -442,7 +529,9 @@ class TelecomSiteCreator:
                 )
 
         total = layer.featureCount()
-        progress = QProgressDialog("Creating site sectors…", "Cancel", 0, max(total, 0), self.dlg)
+        progress = QProgressDialog(
+            "Creating site sectors…", "Cancel", 0, max(total, 0), self.dlg
+        )
         progress.setWindowTitle(LOG_NAME)
         progress.setWindowModality(Qt.WindowModality.WindowModal)
         progress.setMinimumDuration(400)
@@ -459,7 +548,11 @@ class TelecomSiteCreator:
         for order, feature in enumerate(layer.getFeatures()):
             latitude = _num(feature[lat_field])
             longitude = _num(feature[lon_field])
-            if latitude is None or longitude is None or not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+            if (
+                latitude is None
+                or longitude is None
+                or not (-90 <= latitude <= 90 and -180 <= longitude <= 180)
+            ):
                 skipped_coords += 1
                 continue
             azimuth = _num(feature[azimuth_field])
@@ -475,7 +568,9 @@ class TelecomSiteCreator:
                 length_combined = distance_field
             length_tech = length_combined
             if technology_field and not band_field:
-                length_tech = distances.get(_tech_key(feature[technology_field]), distance_field)
+                length_tech = distances.get(
+                    _tech_key(feature[technology_field]), distance_field
+                )
             rank = 0
             if band_field:
                 band_name = canonical_band(feature[band_field])
@@ -486,7 +581,19 @@ class TelecomSiteCreator:
                 beamwidth = band_beamwidth
                 length_combined = band_length
                 length_tech = band_length
-            pending.append((rank, order, feature, latitude, longitude, azimuth, beamwidth, length_combined, length_tech))
+            pending.append(
+                (
+                    rank,
+                    order,
+                    feature,
+                    latitude,
+                    longitude,
+                    azimuth,
+                    beamwidth,
+                    length_combined,
+                    length_tech,
+                )
+            )
 
         # Wider fans are added first and sit underneath. Narrower, longer fans are added later and drawn on top.
         pending.sort(key=lambda item: (-item[6], item[7], item[1]))
@@ -501,17 +608,39 @@ class TelecomSiteCreator:
                 progress.setValue(index)
             if index % 100 == 0:
                 QCoreApplication.processEvents()
-            _rank, _order, feature, latitude, longitude, azimuth, beamwidth, length_combined, length_tech = item
+            (
+                _rank,
+                _order,
+                feature,
+                latitude,
+                longitude,
+                azimuth,
+                beamwidth,
+                length_combined,
+                length_tech,
+            ) = item
             attributes = list(feature.attributes())
             if technology_field:
                 tech_name = _tech_key(feature[technology_field])
                 if not self.add_cell_v2(
-                    pr_d[tech_name], attributes, latitude, longitude, azimuth, beamwidth, length_tech
+                    pr_d[tech_name],
+                    attributes,
+                    latitude,
+                    longitude,
+                    azimuth,
+                    beamwidth,
+                    length_tech,
                 ):
                     skipped_shape += 1
                     continue
             if not self.add_cell_v2(
-                pr_d["__all__"], attributes, latitude, longitude, azimuth, beamwidth, length_combined
+                pr_d["__all__"],
+                attributes,
+                latitude,
+                longitude,
+                azimuth,
+                beamwidth,
+                length_combined,
             ):
                 skipped_shape += 1
                 continue
@@ -519,41 +648,68 @@ class TelecomSiteCreator:
 
         progress.close()
         if cancelled:
-            self.notify("Site creation was cancelled. Nothing was added to the map.", level=Qgis.MessageLevel.Info)
+            self.notify(
+                "Site creation was cancelled. Nothing was added to the map.",
+                level=Qgis.MessageLevel.Info,
+            )
             return
         if drawn == 0:
-            self.alert("No sectors were created. Check that latitude and longitude are decimal degrees.")
+            self.alert(
+                "No sectors were created. Check that latitude and longitude are decimal degrees."
+            )
             return
 
         root = QgsProject.instance().layerTreeRoot()
-        group = root.insertGroup(0, "Site sectors {0}".format(datetime.now().strftime("%Y%m%d_%H%M%S")))
+        group = root.insertGroup(
+            0, "Site sectors {0}".format(datetime.now().strftime("%Y%m%d_%H%M%S"))
+        )
         for key in vl_d:
             vl_d[key].updateExtents()
             QgsProject.instance().addMapLayer(vl_d[key], False)
             group.addLayer(vl_d[key])
-        site_layer = self.create_point_layer_siteids(layer, siteid_field, lat_field, lon_field)
+        site_layer = self.create_point_layer_siteids(
+            layer, siteid_field, lat_field, lon_field
+        )
         if site_layer is not None:
             QgsProject.instance().addMapLayer(site_layer, False)
             group.addLayer(site_layer)
 
-        notes = ["Created {0} sectors in group \"{1}\".".format(drawn, group.name())]
+        notes = ['Created {0} sectors in group "{1}".'.format(drawn, group.name())]
         if site_layer is None:
-            notes.append("Site labels were not added because no site-id field is selected.")
+            notes.append(
+                "Site labels were not added because no site-id field is selected."
+            )
         if skipped_coords:
-            notes.append("{0} rows were skipped because latitude or longitude was missing or outside the valid range.".format(skipped_coords))
+            notes.append(
+                "{0} rows were skipped because latitude or longitude was missing or outside the valid range.".format(
+                    skipped_coords
+                )
+            )
         if skipped_shape:
-            notes.append("{0} rows were skipped because the beamwidth was too narrow to draw.".format(skipped_shape))
+            notes.append(
+                "{0} rows were skipped because the beamwidth was too narrow to draw.".format(
+                    skipped_shape
+                )
+            )
         if band_field:
             notes.append(self._band_size_note(band_sizes, band_labels))
-        level = Qgis.MessageLevel.Warning if skipped_coords or skipped_shape or site_layer is None else Qgis.MessageLevel.Success
+        level = (
+            Qgis.MessageLevel.Warning
+            if skipped_coords or skipped_shape or site_layer is None
+            else Qgis.MessageLevel.Success
+        )
         message = " ".join(notes)
         self.dlg.set_site_status(message)
         self.notify(message, level=level)
 
-    def create_point_layer_siteids(self, current_layer, siteid_field, latitude_field, longitude_field):
+    def create_point_layer_siteids(
+        self, current_layer, siteid_field, latitude_field, longitude_field
+    ):
         if not siteid_field:
             return None
-        site_vector_layer = QgsVectorLayer("Point?crs=EPSG:4326", "Site labels", "memory")
+        site_vector_layer = QgsVectorLayer(
+            "Point?crs=EPSG:4326", "Site labels", "memory"
+        )
         provider = site_vector_layer.dataProvider()
         provider.addAttributes(list(current_layer.fields()))
         site_vector_layer.updateFields()
@@ -569,7 +725,9 @@ class TelecomSiteCreator:
                 continue
             seen_sites.add(site_value)
             site_feature = QgsFeature()
-            site_feature.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(longitude, latitude)))
+            site_feature.setGeometry(
+                QgsGeometry.fromPointXY(QgsPointXY(longitude, latitude))
+            )
             site_feature.setAttributes(list(feature.attributes()))
             provider.addFeature(site_feature)
         if not seen_sites:
@@ -577,7 +735,13 @@ class TelecomSiteCreator:
         site_vector_layer.updateExtents()
 
         symbol = QgsMarkerSymbol.createSimple(
-            {"name": "circle", "size": "2.2", "color": "255,255,255,0", "outline_color": "20,20,20,200", "outline_width": "0.4"}
+            {
+                "name": "circle",
+                "size": "2.2",
+                "color": "255,255,255,0",
+                "outline_color": "20,20,20,200",
+                "outline_width": "0.4",
+            }
         )
         site_vector_layer.setRenderer(QgsSingleSymbolRenderer(symbol))
 
@@ -598,7 +762,9 @@ class TelecomSiteCreator:
         site_vector_layer.triggerRepaint()
         return site_vector_layer
 
-    def _band_sizes(self, layer, band_field, lat_field, lon_field, base_beamwidth, base_length):
+    def _band_sizes(
+        self, layer, band_field, lat_field, lon_field, base_beamwidth, base_length
+    ):
         """One beamwidth and one length for each band, taken from the whole layer."""
         if not band_field:
             return {}, {}
@@ -679,10 +845,16 @@ class TelecomSiteCreator:
         provider.addAttributes(list(src_layer.fields()))
         layer.updateFields()
         symbol = QgsFillSymbol.createSimple(
-            {"color": fill_color, "outline_color": outline_color, "outline_width": "0.35"}
+            {
+                "color": fill_color,
+                "outline_color": outline_color,
+                "outline_width": "0.35",
+            }
         )
         renderer = QgsSingleSymbolRenderer(symbol)
-        renderer.setOrderBy(QgsFeatureRequest.OrderBy([QgsFeatureRequest.OrderByClause("$id", True)]))
+        renderer.setOrderBy(
+            QgsFeatureRequest.OrderBy([QgsFeatureRequest.OrderByClause("$id", True)])
+        )
         renderer.setOrderByEnabled(True)
         layer.setRenderer(renderer)
         return layer, provider
@@ -712,36 +884,49 @@ class TelecomSiteCreator:
         if not isinstance(layer, QgsVectorLayer):
             layer = self.dlg.tab3_cb_site_layername.currentLayer()
         if not isinstance(layer, QgsVectorLayer):
-            self.dlg.set_coverage_status("Select a point layer, or a sector layer created by this plugin.")
+            self.dlg.set_coverage_status(
+                "Select a point layer, or a sector layer created by this plugin."
+            )
             return
         names = [field.name() for field in layer.fields()]
         found = detect_fields(names, COVERAGE_FIELD_SPECS)
-        widgets = {role: getattr(self.dlg, widget_name) for role, widget_name, _label in COVERAGE_WIDGETS}
+        widgets = {
+            role: getattr(self.dlg, widget_name)
+            for role, widget_name, _label in COVERAGE_WIDGETS
+        }
         self._apply_detected_fields(layer, widgets, found)
         self.dlg.set_coverage_status(self._coverage_status_text(layer, found))
 
     def _coverage_status_text(self, layer, found):
         labels = {role: label for role, _widget, label in COVERAGE_WIDGETS}
-        filled = [labels[role] for role, _widget, label in COVERAGE_WIDGETS if found.get(role)]
-        missing_required = [labels[role] for role in ("azimuth", "txpower", "frequency") if not found.get(role)]
+        filled = [
+            labels[role] for role, _widget, label in COVERAGE_WIDGETS if found.get(role)
+        ]
+        missing_required = [
+            labels[role]
+            for role in ("azimuth", "txpower", "frequency")
+            if not found.get(role)
+        ]
         parts = ['Layer "{0}".'.format(layer.name())]
         if filled:
             parts.append("Filled in {0}.".format(_join(filled)))
         if missing_required:
-            parts.append("Still needed before a simulation: {0}.".format(_join(missing_required)))
+            parts.append(
+                "Still needed before a simulation: {0}.".format(_join(missing_required))
+            )
         if found.get("model"):
             code, count, sampled = self._dominant_model(layer, found["model"])
             if code:
                 self.dlg.set_default_model(code)
                 parts.append(
-                    "Default model set to {0} because it is the most common recognized value in \"{1}\" ({2} of {3} sampled cells). "
+                    'Default model set to {0} because it is the most common recognized value in "{1}" ({2} of {3} sampled cells). '
                     "A cell with another recognized model still uses that model.".format(
                         model_label(code), found["model"], count, sampled
                     )
                 )
             else:
                 parts.append(
-                    "Column \"{0}\" does not contain recognized model names. The default stays {1} until you change it.".format(
+                    'Column "{0}" does not contain recognized model names. The default stays {1} until you change it.'.format(
                         found["model"], model_label(self.dlg.selected_default_model())
                     )
                 )
@@ -753,9 +938,13 @@ class TelecomSiteCreator:
             )
         authid = layer.crs().authid() if layer.crs().isValid() else ""
         if not authid:
-            parts.append("This layer has no CRS. Geometry will be treated as longitude and latitude.")
+            parts.append(
+                "This layer has no CRS. Geometry will be treated as longitude and latitude."
+            )
         elif authid not in ("EPSG:4326", "CRS:84"):
-            parts.append("Geometry will be transformed from {0} to EPSG:4326.".format(authid))
+            parts.append(
+                "Geometry will be transformed from {0} to EPSG:4326.".format(authid)
+            )
         return " ".join(parts)
 
     def _dominant_model(self, layer, field_name, limit=2000):
@@ -789,7 +978,10 @@ class TelecomSiteCreator:
             self._run_coverage_work()
         except Exception as exc:
             self._log_exception()
-            self.alert("Coverage simulation failed. {0}".format(exc), level=Qgis.MessageLevel.Critical)
+            self.alert(
+                "Coverage simulation failed. {0}".format(exc),
+                level=Qgis.MessageLevel.Critical,
+            )
         finally:
             button.setEnabled(True)
 
@@ -810,7 +1002,11 @@ class TelecomSiteCreator:
         )
         for widget, label in required_widgets:
             if not widget.currentField():
-                self.alert("Choose the {0} field before simulating. It was not detected automatically.".format(label))
+                self.alert(
+                    "Choose the {0} field before simulating. It was not detected automatically.".format(
+                        label
+                    )
+                )
                 return
 
         idx_h = _field_index(fields, self.dlg.tab3_cb_field_hba.currentField())
@@ -818,10 +1014,16 @@ class TelecomSiteCreator:
         idx_p = _field_index(fields, self.dlg.tab3_cb_field_txpower.currentField())
         idx_g = _field_index(fields, self.dlg.tab3_cb_field_ant_gain.currentField())
         idx_band = _field_index(fields, self.dlg.tab3_cb_field_band.currentField())
-        idx_azimuth = _field_index(fields, self.dlg.tab3_cb_field_azimuth.currentField())
-        idx_f = _field_index(fields, self.dlg.tab3_cb_field_frequency_mhz.currentField())
+        idx_azimuth = _field_index(
+            fields, self.dlg.tab3_cb_field_azimuth.currentField()
+        )
+        idx_f = _field_index(
+            fields, self.dlg.tab3_cb_field_frequency_mhz.currentField()
+        )
         idx_nrb = _field_index(fields, self.dlg.tab3_cb_field_nrb.currentField())
-        idx_modelname = _field_index(fields, self.dlg.tab3_cb_field_modelname.currentField())
+        idx_modelname = _field_index(
+            fields, self.dlg.tab3_cb_field_modelname.currentField()
+        )
 
         geom_ok = 0
         freq_samples = []
@@ -843,7 +1045,9 @@ class TelecomSiteCreator:
             )
             return
         if not freq_samples:
-            self.alert("The frequency field has no positive numbers in the sampled rows. Enter frequency in megahertz, for example 1800.")
+            self.alert(
+                "The frequency field has no positive numbers in the sampled rows. Enter frequency in megahertz, for example 1800."
+            )
             return
         median_frequency = sorted(freq_samples)[len(freq_samples) // 2]
         if median_frequency < 20:
@@ -851,7 +1055,9 @@ class TelecomSiteCreator:
                 self.dlg,
                 LOG_NAME,
                 "The frequency values look like gigahertz (the middle sampled value is {0}). "
-                "This tool expects megahertz, for example 1800.\n\nContinue anyway?".format(median_frequency),
+                "This tool expects megahertz, for example 1800.\n\nContinue anyway?".format(
+                    median_frequency
+                ),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
             )
@@ -866,16 +1072,24 @@ class TelecomSiteCreator:
         if idx_g < 0:
             assumptions.append("an antenna gain of 17 dBi")
         if idx_nrb < 0:
-            assumptions.append("{0} PRBs".format(self.dlg.tab3_spin_default_nrb.value()))
+            assumptions.append(
+                "{0} PRBs".format(self.dlg.tab3_spin_default_nrb.value())
+            )
         if idx_band < 0:
-            assumptions.append("one band named \"all\"")
+            assumptions.append('one band named "all"')
         if idx_modelname < 0:
-            assumptions.append("the default model ({0}) for every cell".format(model_label(self.dlg.selected_default_model())))
+            assumptions.append(
+                "the default model ({0}) for every cell".format(
+                    model_label(self.dlg.selected_default_model())
+                )
+            )
         if assumptions:
             answer = QMessageBox.question(
                 self.dlg,
                 LOG_NAME,
-                "Some columns are not mapped, so the simulation will use {0}.\n\nContinue?".format(_join(assumptions)),
+                "Some columns are not mapped, so the simulation will use {0}.\n\nContinue?".format(
+                    _join(assumptions)
+                ),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
             )
@@ -887,7 +1101,9 @@ class TelecomSiteCreator:
         canvas_crs = self.iface.mapCanvas().mapSettings().destinationCrs()
         wgs84 = QgsCoordinateReferenceSystem("EPSG:4326")
         if canvas_crs.isValid() and canvas_crs != wgs84:
-            canvas_transform = QgsCoordinateTransform(canvas_crs, wgs84, QgsProject.instance())
+            canvas_transform = QgsCoordinateTransform(
+                canvas_crs, wgs84, QgsProject.instance()
+            )
             extent = canvas_transform.transformBoundingBox(extent)
         if extent.isEmpty() or extent.width() <= 0 or extent.height() <= 0:
             self.alert("The map view is empty. Zoom to the area you want to simulate.")
@@ -896,13 +1112,17 @@ class TelecomSiteCreator:
         cols = int(math.ceil(extent.width() / resolution_deg))
         rows = int(math.ceil(extent.height() / resolution_deg))
         if cols < 2 or rows < 2:
-            self.alert("The map view is smaller than two pixels. Zoom out a little, or choose a smaller pixel size.")
+            self.alert(
+                "The map view is smaller than two pixels. Zoom out a little, or choose a smaller pixel size."
+            )
             return
         pixels = cols * rows
         if pixels > 8000000:
             self.alert(
                 "This map view would be a {0} by {1} raster ({2:,} pixels) at {3} m. "
-                "Zoom in, or choose a larger pixel size, and try again.".format(cols, rows, pixels, resolution_m)
+                "Zoom in, or choose a larger pixel size, and try again.".format(
+                    cols, rows, pixels, resolution_m
+                )
             )
             return
         if pixels > 1200000:
@@ -910,12 +1130,16 @@ class TelecomSiteCreator:
                 self.dlg,
                 "Large map view",
                 "This will build a {0} by {1} raster ({2:,} pixels) at {3} m. "
-                "It can take a while and use a lot of memory.\n\nContinue?".format(cols, rows, pixels, resolution_m),
+                "It can take a while and use a lot of memory.\n\nContinue?".format(
+                    cols, rows, pixels, resolution_m
+                ),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
             )
             if answer != QMessageBox.StandardButton.Yes:
-                self.notify("Coverage simulation was not started.", level=Qgis.MessageLevel.Info)
+                self.notify(
+                    "Coverage simulation was not started.", level=Qgis.MessageLevel.Info
+                )
                 return
 
         layer_crs = layer.crs()
@@ -938,7 +1162,9 @@ class TelecomSiteCreator:
             band_groups.setdefault(band_val, []).append(feature)
 
         total_features = sum(len(items) for items in band_groups.values())
-        progress = QProgressDialog("Simulating coverage…", "Cancel", 0, max(total_features, 1), self.dlg)
+        progress = QProgressDialog(
+            "Simulating coverage…", "Cancel", 0, max(total_features, 1), self.dlg
+        )
         progress.setWindowTitle(LOG_NAME)
         progress.setWindowModality(Qt.WindowModality.WindowModal)
         progress.setMinimumDuration(0)
@@ -971,7 +1197,11 @@ class TelecomSiteCreator:
                     break
                 processed += 1
                 progress.setValue(min(processed, total_features))
-                progress.setLabelText("Simulating {0} ({1} of {2})".format(band_name, processed, total_features))
+                progress.setLabelText(
+                    "Simulating {0} ({1} of {2})".format(
+                        band_name, processed, total_features
+                    )
+                )
                 QCoreApplication.processEvents()
 
                 geometry = feature.geometry()
@@ -1002,10 +1232,16 @@ class TelecomSiteCreator:
                     bad_frequency += 1
                     continue
 
-                height = _mapped_or_default(feature, idx_h, 30.0, fallback_counts, "height")
-                beamwidth = _mapped_or_default(feature, idx_bw, 65.0, fallback_counts, "beamwidth")
+                height = _mapped_or_default(
+                    feature, idx_h, 30.0, fallback_counts, "height"
+                )
+                beamwidth = _mapped_or_default(
+                    feature, idx_bw, 65.0, fallback_counts, "beamwidth"
+                )
                 gain = _mapped_or_default(feature, idx_g, 17.0, fallback_counts, "gain")
-                nrb_value = _mapped_or_default(feature, idx_nrb, float(default_nrb), fallback_counts, "nrb")
+                nrb_value = _mapped_or_default(
+                    feature, idx_nrb, float(default_nrb), fallback_counts, "nrb"
+                )
                 if height <= 0:
                     height = 30.0
                     fallback_counts["height"] += 1
@@ -1025,7 +1261,9 @@ class TelecomSiteCreator:
                 if "NBIOT" in model:
                     used_nbiot = True
                 repetition_count = max(1, int(nbiot_repetitions))
-                rep_gain = (10 * math.log10(repetition_count)) if "NBIOT" in model else 0.0
+                rep_gain = (
+                    (10 * math.log10(repetition_count)) if "NBIOT" in model else 0.0
+                )
 
                 self._compute_coverage(
                     raster_data=raster_np_array,
@@ -1052,31 +1290,53 @@ class TelecomSiteCreator:
                 continue
 
             if group is None:
-                group = QgsProject.instance().layerTreeRoot().insertGroup(0, output_prefix)
+                group = (
+                    QgsProject.instance().layerTreeRoot().insertGroup(0, output_prefix)
+                )
             rsrp_gap = raster_np_array <= MIN_RSRP_VALUE
             wifi_gap = wifi_rssi_np <= MIN_WIFI_RSSI
             has_rsrp = bool(np.any(np.logical_not(rsrp_gap)))
             has_wifi = bool(np.any(np.logical_not(wifi_gap)))
             if not has_rsrp and not has_wifi:
                 continue
-            safe_band = "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in band_name)[:40] or "all"
+            safe_band = (
+                "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in band_name)[
+                    :40
+                ]
+                or "all"
+            )
             if has_wifi:
                 wifi_out = np.where(wifi_gap, -9999, wifi_rssi_np)
                 self._save_raster_layer(
-                    wifi_out, extent, cols, rows, resolution_deg,
-                    "{0}_WiFi_{1}".format(output_prefix, safe_band), "wifi_rssi", group,
+                    wifi_out,
+                    extent,
+                    cols,
+                    rows,
+                    resolution_deg,
+                    "{0}_WiFi_{1}".format(output_prefix, safe_band),
+                    "wifi_rssi",
+                    group,
                 )
             if has_rsrp:
                 rsrp_out = np.where(rsrp_gap, -9999, raster_np_array)
                 self._save_raster_layer(
-                    rsrp_out, extent, cols, rows, resolution_deg,
-                    "{0}_RSRP_{1}".format(output_prefix, safe_band), "rsrp", group,
+                    rsrp_out,
+                    extent,
+                    cols,
+                    rows,
+                    resolution_deg,
+                    "{0}_RSRP_{1}".format(output_prefix, safe_band),
+                    "rsrp",
+                    group,
                 )
             bands_saved += 1
 
         progress.close()
         if cancelled and bands_saved == 0:
-            self.notify("Coverage simulation was cancelled. Nothing was added to the map.", level=Qgis.MessageLevel.Info)
+            self.notify(
+                "Coverage simulation was cancelled. Nothing was added to the map.",
+                level=Qgis.MessageLevel.Info,
+            )
             return
         if computed == 0 or bands_saved == 0:
             self.alert(
@@ -1102,19 +1362,39 @@ class TelecomSiteCreator:
         }
         for key, label in fallback_labels.items():
             if fallback_counts[key]:
-                warnings.append("{0} cells used the default {1}.".format(fallback_counts[key], label))
+                warnings.append(
+                    "{0} cells used the default {1}.".format(
+                        fallback_counts[key], label
+                    )
+                )
         if bad_geometry:
             warnings.append("{0} features had no usable geometry.".format(bad_geometry))
         if bad_azimuth:
-            warnings.append("{0} cells were skipped because azimuth was not numeric.".format(bad_azimuth))
+            warnings.append(
+                "{0} cells were skipped because azimuth was not numeric.".format(
+                    bad_azimuth
+                )
+            )
         if bad_power:
-            warnings.append("{0} cells were skipped because transmit power was not numeric.".format(bad_power))
+            warnings.append(
+                "{0} cells were skipped because transmit power was not numeric.".format(
+                    bad_power
+                )
+            )
         if bad_frequency:
-            warnings.append("{0} cells were skipped because frequency was missing or not positive.".format(bad_frequency))
+            warnings.append(
+                "{0} cells were skipped because frequency was missing or not positive.".format(
+                    bad_frequency
+                )
+            )
         if used_nbiot and nbiot_repetitions > 1:
-            details.append("NB-IoT repetition gain was applied as 10 log10({0}) dB.".format(int(nbiot_repetitions)))
+            details.append(
+                "NB-IoT repetition gain was applied as 10 log10({0}) dB.".format(
+                    int(nbiot_repetitions)
+                )
+            )
 
-        message = "Added coverage for {0} band(s) in the group \"{1}\". {2}".format(
+        message = 'Added coverage for {0} band(s) in the group "{1}". {2}'.format(
             bands_saved, output_prefix, " ".join(warnings + details)
         ).strip()
         level = Qgis.MessageLevel.Warning if warnings else Qgis.MessageLevel.Success
@@ -1130,19 +1410,25 @@ class TelecomSiteCreator:
         centroid = geom.centroid()
         return centroid.asPoint() if centroid and not centroid.isEmpty() else None
 
-    def _save_raster_layer(self, data, extent, cols, rows, res, layer_name, legend_type, group):
+    def _save_raster_layer(
+        self, data, extent, cols, rows, res, layer_name, legend_type, group
+    ):
         temp_dir = tempfile.gettempdir()
         timestamp = int(time.time() * 1000)
-        output_file = os.path.join(temp_dir, "{0}_{1}.tif".format(layer_name, timestamp))
+        output_file = os.path.join(
+            temp_dir, "{0}_{1}.tif".format(layer_name, timestamp)
+        )
         driver = gdal.GetDriverByName("GTiff")
         out_raster = driver.Create(output_file, cols, rows, 1, gdal.GDT_Float32)
-        out_raster.SetGeoTransform((extent.xMinimum(), res, 0, extent.yMaximum(), 0, -res))
+        out_raster.SetGeoTransform(
+            (extent.xMinimum(), res, 0, extent.yMaximum(), 0, -res)
+        )
         srs = osr.SpatialReference()
         srs.ImportFromEPSG(4326)
-        try:
+
+        if hasattr(srs, "SetAxisMappingStrategy"):
             srs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-        except Exception:
-            pass
+
         out_raster.SetProjection(srs.ExportToWkt())
         out_band = out_raster.GetRasterBand(1)
         out_band.WriteArray(data)
@@ -1152,39 +1438,74 @@ class TelecomSiteCreator:
 
         raster_layer = QgsRasterLayer(output_file, layer_name)
         if not raster_layer.isValid():
-            self.notify("Could not load the raster \"{0}\".".format(layer_name), level=Qgis.MessageLevel.Warning)
+            self.notify(
+                'Could not load the raster "{0}".'.format(layer_name),
+                level=Qgis.MessageLevel.Warning,
+            )
             return
-        self.apply_color_ramp_discrete(raster_layer=raster_layer, legend_type=legend_type)
+        self.apply_color_ramp_discrete(
+            raster_layer=raster_layer, legend_type=legend_type
+        )
         raster_layer.setOpacity(0.75)
         QgsProject.instance().addMapLayer(raster_layer, False)
         group.addLayer(raster_layer)
 
-    def apply_color_ramp_discrete(self, raster_layer, use_discrete_colors=True, legend_type="rsrp"):
+    def apply_color_ramp_discrete(
+        self, raster_layer, use_discrete_colors=True, legend_type="rsrp"
+    ):
         provider = raster_layer.dataProvider()
         if legend_type == "rsrp":
             color_ramp_items = [
-                QgsColorRampShader.ColorRampItem(-120, QColor(0, 0, 0), "< -120 dBm (No signal)"),
-                QgsColorRampShader.ColorRampItem(-110, QColor(255, 0, 0), "-120 to -110 dBm (Very poor)"),
-                QgsColorRampShader.ColorRampItem(-100, QColor(255, 165, 0), "-110 to -100 dBm (Poor)"),
-                QgsColorRampShader.ColorRampItem(-90, QColor(255, 255, 0), "-100 to -90 dBm (Fair)"),
-                QgsColorRampShader.ColorRampItem(-80, QColor(0, 255, 0), "-90 to -80 dBm (Good)"),
-                QgsColorRampShader.ColorRampItem(999, QColor(0, 0, 255), "> -80 dBm (Excellent)"),
+                QgsColorRampShader.ColorRampItem(
+                    -120, QColor(0, 0, 0), "< -120 dBm (No signal)"
+                ),
+                QgsColorRampShader.ColorRampItem(
+                    -110, QColor(255, 0, 0), "-120 to -110 dBm (Very poor)"
+                ),
+                QgsColorRampShader.ColorRampItem(
+                    -100, QColor(255, 165, 0), "-110 to -100 dBm (Poor)"
+                ),
+                QgsColorRampShader.ColorRampItem(
+                    -90, QColor(255, 255, 0), "-100 to -90 dBm (Fair)"
+                ),
+                QgsColorRampShader.ColorRampItem(
+                    -80, QColor(0, 255, 0), "-90 to -80 dBm (Good)"
+                ),
+                QgsColorRampShader.ColorRampItem(
+                    999, QColor(0, 0, 255), "> -80 dBm (Excellent)"
+                ),
             ]
         else:
             color_ramp_items = [
-                QgsColorRampShader.ColorRampItem(-90, QColor(0, 0, 0), "< -90 dBm (Very weak)"),
-                QgsColorRampShader.ColorRampItem(-80, QColor(255, 0, 0), "-90 to -80 dBm"),
-                QgsColorRampShader.ColorRampItem(-70, QColor(255, 165, 0), "-80 to -70 dBm"),
-                QgsColorRampShader.ColorRampItem(-60, QColor(255, 255, 0), "-70 to -60 dBm"),
-                QgsColorRampShader.ColorRampItem(-50, QColor(0, 255, 0), "-60 to -50 dBm"),
-                QgsColorRampShader.ColorRampItem(999, QColor(0, 0, 255), "> -50 dBm (Excellent)"),
+                QgsColorRampShader.ColorRampItem(
+                    -90, QColor(0, 0, 0), "< -90 dBm (Very weak)"
+                ),
+                QgsColorRampShader.ColorRampItem(
+                    -80, QColor(255, 0, 0), "-90 to -80 dBm"
+                ),
+                QgsColorRampShader.ColorRampItem(
+                    -70, QColor(255, 165, 0), "-80 to -70 dBm"
+                ),
+                QgsColorRampShader.ColorRampItem(
+                    -60, QColor(255, 255, 0), "-70 to -60 dBm"
+                ),
+                QgsColorRampShader.ColorRampItem(
+                    -50, QColor(0, 255, 0), "-60 to -50 dBm"
+                ),
+                QgsColorRampShader.ColorRampItem(
+                    999, QColor(0, 0, 255), "> -50 dBm (Excellent)"
+                ),
             ]
 
         color_ramp_shader = QgsColorRampShader()
         if use_discrete_colors:
-            color_ramp_shader.setColorRampType(QgsColorRampShader.ColorRampType.Discrete)
+            color_ramp_shader.setColorRampType(
+                QgsColorRampShader.ColorRampType.Discrete
+            )
         else:
-            color_ramp_shader.setColorRampType(QgsColorRampShader.ColorRampType.Interpolated)
+            color_ramp_shader.setColorRampType(
+                QgsColorRampShader.ColorRampType.Interpolated
+            )
         color_ramp_shader.setColorRampItemList(color_ramp_items)
         shader = QgsRasterShader()
         shader.setRasterShaderFunction(color_ramp_shader)
@@ -1268,7 +1589,12 @@ class TelecomSiteCreator:
             )
         elif model == "3GPP_UMA_NLOS" or model == "NBIOT_UMA_NLOS":
             pl_los = 28 + 22 * np.log10(d_3d) + 20 * np.log10(f_ghz)
-            pl_nlos = 13.54 + 39.08 * np.log10(d_2d) + 20 * np.log10(f_ghz) - 0.6 * (h_ut - 1.5)
+            pl_nlos = (
+                13.54
+                + 39.08 * np.log10(d_2d)
+                + 20 * np.log10(f_ghz)
+                - 0.6 * (h_ut - 1.5)
+            )
             path_loss[valid_mask] = np.maximum(pl_los[valid_mask], pl_nlos[valid_mask])
         elif model == "3GPP_UMI_LOS":
             mask1 = (d_2d <= d_bp) & valid_mask
@@ -1282,13 +1608,22 @@ class TelecomSiteCreator:
             )
         elif model == "3GPP_UMI_NLOS":
             pl_los = 32.4 + 21 * np.log10(d_3d) + 20 * np.log10(f_ghz)
-            pl_nlos = 35.3 * np.log10(d_2d) + 22.4 + 21.3 * np.log10(f_ghz) - 0.3 * (h_ut - 1.5)
+            pl_nlos = (
+                35.3 * np.log10(d_2d)
+                + 22.4
+                + 21.3 * np.log10(f_ghz)
+                - 0.3 * (h_ut - 1.5)
+            )
             path_loss[valid_mask] = np.maximum(pl_los[valid_mask], pl_nlos[valid_mask])
         elif model == "FREE_SPACE_PATH_LOSS":
             d_km = d_2d / 1000.0
-            path_loss[valid_mask] = 20 * np.log10(d_km[valid_mask]) + 20 * np.log10(frequency_mhz) + 32.44
+            path_loss[valid_mask] = (
+                20 * np.log10(d_km[valid_mask]) + 20 * np.log10(frequency_mhz) + 32.44
+            )
         elif model == "OKUMURA_HATA_URBAN":
-            a_hm = (1.1 * np.log10(frequency_mhz) - 0.7) * h_ut - (1.56 * np.log10(frequency_mhz) - 0.8)
+            a_hm = (1.1 * np.log10(frequency_mhz) - 0.7) * h_ut - (
+                1.56 * np.log10(frequency_mhz) - 0.8
+            )
             d_km = d_2d / 1000.0
             path_loss[valid_mask] = (
                 69.55
@@ -1369,10 +1704,17 @@ class TelecomSiteCreator:
                     connection.execute(text("SELECT 1"))
             finally:
                 engine.dispose()
-            self.notify("Database connection succeeded.", level=Qgis.MessageLevel.Success)
+            self.notify(
+                "Database connection succeeded.", level=Qgis.MessageLevel.Success
+            )
         except Exception as exc:
             self._log_exception()
-            self.alert("Could not connect to the database. {0}".format(self._public_db_error(exc, settings)), level=Qgis.MessageLevel.Critical)
+            self.alert(
+                "Could not connect to the database. {0}".format(
+                    self._public_db_error(exc, settings)
+                ),
+                level=Qgis.MessageLevel.Critical,
+            )
 
     def action_getDBTable(self):
         ready, message = self._database_dependencies()
@@ -1387,15 +1729,21 @@ class TelecomSiteCreator:
         if not settings["sql"]:
             self.alert("Enter a SQL query to download.")
             return
-        if settings["use_geometry"] and (not settings["x_field"] or not settings["y_field"]):
-            self.alert("Enter the longitude and latitude column names, or turn off point geometry.")
+        if settings["use_geometry"] and (
+            not settings["x_field"] or not settings["y_field"]
+        ):
+            self.alert(
+                "Enter the longitude and latitude column names, or turn off point geometry."
+            )
             return
 
         button = self.dlg.getDBTable
         button.setEnabled(False)
         csv_path = None
         try:
-            layer_name = "{0}_{1}".format(settings["layer_name"], datetime.now().strftime("%Y%m%d_%H%M%S"))
+            layer_name = "{0}_{1}".format(
+                settings["layer_name"], datetime.now().strftime("%Y%m%d_%H%M%S")
+            )
             handle = tempfile.NamedTemporaryFile(delete=False, suffix=".csv")
             csv_path = handle.name
             handle.close()
@@ -1414,8 +1762,10 @@ class TelecomSiteCreator:
                 else:
                     preview = ", ".join(headers[:12]) or "(no columns)"
                     self.notify(
-                        "The result has no \"{0}\" and \"{1}\" columns. Columns start with: {2}. "
-                        "The table was added without points on the map.".format(settings["x_field"], settings["y_field"], preview),
+                        'The result has no "{0}" and "{1}" columns. Columns start with: {2}. '
+                        "The table was added without points on the map.".format(
+                            settings["x_field"], settings["y_field"], preview
+                        ),
                         level=Qgis.MessageLevel.Warning,
                     )
                     x_field, y_field = None, None
@@ -1425,12 +1775,19 @@ class TelecomSiteCreator:
             if layer is None:
                 return
             self.notify(
-                "Added \"{0}\" with {1} rows. You can draw sectors from it on the Create sites tab.".format(layer_name, count),
+                'Added "{0}" with {1} rows. You can draw sectors from it on the Create sites tab.'.format(
+                    layer_name, count
+                ),
                 level=Qgis.MessageLevel.Success,
             )
         except Exception as exc:
             self._log_exception()
-            self.alert("The table could not be downloaded. {0}".format(self._public_db_error(exc, settings)), level=Qgis.MessageLevel.Critical)
+            self.alert(
+                "The table could not be downloaded. {0}".format(
+                    self._public_db_error(exc, settings)
+                ),
+                level=Qgis.MessageLevel.Critical,
+            )
             if csv_path:
                 self._remove_file(csv_path)
         finally:
@@ -1446,7 +1803,9 @@ class TelecomSiteCreator:
         progress.setMinimumDuration(0)
         engine = None
         try:
-            engine = sqlalchemy_module.create_engine(self._db_url(settings), connect_args={"connect_timeout": 10})
+            engine = sqlalchemy_module.create_engine(
+                self._db_url(settings), connect_args={"connect_timeout": 10}
+            )
             with engine.connect() as connection:
                 result = connection.execute(text(settings["sql"]))
                 headers = list(result.keys())
@@ -1472,7 +1831,9 @@ class TelecomSiteCreator:
         user = quote_plus(settings["user"])
         password = quote_plus(settings["password"])
         auth = "{0}:{1}".format(user, password) if settings["password"] else user
-        url = "mysql+pymysql://{0}@{1}:{2}/".format(auth, settings["host"], int(settings["port"]))
+        url = "mysql+pymysql://{0}@{1}:{2}/".format(
+            auth, settings["host"], int(settings["port"])
+        )
         if settings["database"]:
             url += quote_plus(settings["database"])
         return url
@@ -1486,12 +1847,20 @@ class TelecomSiteCreator:
         return text
 
     def _remove_file(self, path):
+        if not path or not os.path.isfile(path):
+            return
         try:
             os.remove(path)
-        except OSError:
-            pass
+        except OSError as exc:
+            QgsMessageLog.logMessage(
+                "Temporary file was left in place: {0}".format(exc),
+                LOG_NAME,
+                Qgis.Warning,
+            )
 
-    def load_csv_as_layer(self, csv_path, layer_name, x_field=None, y_field=None, delimiter=","):
+    def load_csv_as_layer(
+        self, csv_path, layer_name, x_field=None, y_field=None, delimiter=","
+    ):
         path = quote(Path(csv_path).as_posix(), safe="/:")
         parts = ["delimiter={0}".format(delimiter), "detectTypes=yes"]
         if x_field and y_field:
@@ -1507,7 +1876,10 @@ class TelecomSiteCreator:
         QgsApplication.processEvents()
         layer = self.iface.addVectorLayer(uri, layer_name, "delimitedtext")
         if not layer or not layer.isValid():
-            self.alert("The CSV was written but QGIS could not open it as a layer.", level=Qgis.MessageLevel.Warning)
+            self.alert(
+                "The CSV was written but QGIS could not open it as a layer.",
+                level=Qgis.MessageLevel.Warning,
+            )
             return None
         return layer
 
