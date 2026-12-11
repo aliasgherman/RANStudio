@@ -1,0 +1,19 @@
+[general]
+name=RANStudio
+qgisMinimumVersion=3.22
+description=Draw radio sectors from a table, size each band once for the whole layer, and simulate RSRP or WiFi RSSI on the current map view.
+version=1.3.0
+author=Ali Asgher Mansoor Habiby
+email=aliasgherman@gmail.com
+homepage=https://github.com/aliasgherman/RANStudio
+repository=https://github.com/aliasgherman/RANStudio
+tracker=https://github.com/aliasgherman/RANStudio/issues
+about=RANStudio is for radio planning with 2G, 3G, 4G, 5G, and WiFi. Create sites draws one sector polygon per row from latitude, longitude, and azimuth. Bands are sized once for the whole layer: the same band is the same length and beamwidth at every site, and a longer band is drawn with a narrower arc. Coverage simulation builds an RSRP raster for cellular models, or a WiFi RSSI raster when the WiFi model is selected. Models are 3GPP urban macro and micro, NB-IoT, free-space, Okumura-Hata, and WiFi (ITU-R P.1238). The Database tab is optional. It needs the Python packages sqlalchemy and pymysql inside QGIS, and it downloads a cell table from a MySQL server you connect to yourself. No host, user, or password is stored in the plugin source. Column names are detected from the selected layer. Help lists every expected field. Developer: Ali Asgher Mansoor Habiby. Contact: https://www.linkedin.com/in/aamhabiby
+changelog=1.3.0 Renamed the plugin to RANStudio. Added a WiFi propagation model that writes an RSSI raster. Cellular runs write RSRP only. 1.2.0 Each band has one global length and one global beamwidth, ordered by band number then carrier layer. Added a help page for field names and formats. The sample database query is generic and contains no server details. 1.1.0 Nest same-direction bands using an optional band column. New plugin icon. 1.0.0 Redesigned the window into Create sites, Coverage simulation, and Database.
+hasProcessingProvider=no
+server=False
+tags=telecom,cellular,coverage,propagation,sites,lte,5g,rsrp,wifi
+category=Vector
+icon=icon.png
+experimental=False
+deprecated=False

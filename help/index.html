@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RANStudio — field guide</title>
+<style>
+  body { font-family: "Segoe UI", sans-serif; line-height: 1.45; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; color: #1c2430; }
+  h1 { font-size: 1.6rem; margin-bottom: 0.2rem; }
+  h2 { font-size: 1.2rem; margin-top: 2rem; border-bottom: 1px solid #d5dbe3; padding-bottom: 0.2rem; }
+  table { border-collapse: collapse; width: 100%; margin: 0.8rem 0 1.2rem; }
+  th, td { border: 1px solid #d5dbe3; padding: 0.4rem 0.55rem; vertical-align: top; text-align: left; }
+  th { background: #f4f7fb; }
+  code { font-family: Consolas, monospace; font-size: 0.92em; }
+  .note { background: #f4f7fb; padding: 0.7rem 0.9rem; }
+</style>
+</head>
+<body>
+<h1>RANStudio</h1>
+<p>Version 1.3.0. This plugin draws sector polygons and can simulate cellular RSRP or WiFi RSSI on the current map view. It is free software under the GNU General Public License, version 2 or later.</p>
+<p>The window has three tabs: <strong>Create sites</strong>, <strong>Coverage simulation</strong>, and <strong>Database</strong>. Column names are filled in when they match the names below. You can still pick a different column. Text columns are accepted when the values are numeric.</p>
+<p class="note">The plugin source does not contain a database host, user name, or password. Type those on the Database tab. A password is saved in your QGIS user profile only when <strong>Remember password</strong> is checked.</p>
+
+<h2>Create sites</h2>
+<p>Each row becomes one sector. The sector starts at the site point and opens along the azimuth. Latitude and longitude are required. Rows outside the valid ranges are skipped and counted in the message.</p>
+<table>
+  <tr><th>Role</th><th>Names the plugin recognises</th><th>Format</th><th>Meaning</th></tr>
+  <tr><td>Latitude</td><td><code>Latitude</code>, <code>Lat</code>, <code>Lat_WGS84</code></td><td>Decimal degrees, −90 to 90. Example: <code>24.7136</code></td><td>Site latitude. Degrees-minutes-seconds text is not read.</td></tr>
+  <tr><td>Longitude</td><td><code>Longitude</code>, <code>Lon</code>, <code>Long</code>, <code>Lng</code></td><td>Decimal degrees, −180 to 180. Example: <code>46.6753</code></td><td>Site longitude.</td></tr>
+  <tr><td>Azimuth</td><td><code>Azimuth</code>, <code>Az</code>, <code>Direction</code></td><td>Degrees clockwise from north, 0 to 360. Example: <code>120</code></td><td>Direction the sector points.</td></tr>
+  <tr><td>Site id</td><td><code>SiteID</code>, <code>SiteName</code>, <code>SITECODEFC</code></td><td>Text. Example: <code>RUH1234</code></td><td>Label on the site point. Rows with the same id share one label.</td></tr>
+  <tr><td>Technology</td><td><code>Technology</code>, <code>RAT</code>, <code>Tech</code></td><td>Text. Example: <code>LTE</code>, <code>NR</code></td><td>Optional. When the option is on, each value also gets its own layer.</td></tr>
+  <tr><td>Sector length</td><td><code>SectorLength</code>, <code>AntennaSize</code>, <code>Distance</code></td><td>Metres. Example: <code>210</code></td><td>How far the sector is drawn. Used only when the band option is off and the length-column option is on.</td></tr>
+  <tr><td>Beamwidth</td><td><code>Beamwidth</code>, <code>HBW</code>, <code>HorizontalBeamwidth</code></td><td>Degrees. Example: <code>65</code></td><td>Opening angle of the sector. Used only when the band option is off and the beamwidth-column option is on.</td></tr>
+  <tr><td>Band</td><td><code>BANDS</code>, <code>Band</code>, <code>BandName</code></td><td>Text. Examples: <code>L08_F1</code>, <code>L21_F2</code>, <code>L26_F1</code></td><td>Optional. The number after the letter is the band (08, 18, 21, 26). <code>F1</code> and <code>F2</code> are carrier layers of that band. Letter case does not matter. <code>L18_F1</code> and <code>G18_F1</code> are the same size.</td></tr>
+</table>
+
+<h2>How band sizes are calculated</h2>
+<p>Sizes are calculated once for the whole layer. They are not calculated per site, and not per <code>SITECODEFC</code>.</p>
+<ol>
+  <li>The plugin collects every distinct band name from rows that have a valid latitude and longitude.</li>
+  <li>Those names are sorted by the band number, then by the carrier layer. <code>L08_F1</code> comes before <code>L18_F1</code>, then <code>L21_F1</code>, then <code>L21_F2</code>, then <code>L26_F1</code>. The carrier suffix is not the band number. <code>L21_F2</code> is not sorted as band 2.</li>
+  <li>The lowest band number receives the fixed sector length and the narrowest angle. Each higher band number is shorter, and its arc on the ground is wider. With <code>L08</code>, <code>L18</code>, and <code>L21</code>, a fixed length of 210 m, and a fixed beamwidth of 65°, the sizes are about <code>L08: 210 m at 14°</code>, <code>L18: 152 m at 24°</code>, and <code>L21: 95 m at 65°</code>.</li>
+  <li>A second carrier, such as <code>L21_F2</code>, sits between <code>L21_F1</code> and the next band number. It is shorter and wider than <code>L21_F1</code>, and longer and narrower than <code>L26_F1</code>.</li>
+  <li>The fixed beamwidth is the ceiling and the narrowest angle above is the floor. Band numbers that reach the ceiling keep that beamwidth. Their lengths can still differ until the length floor.</li>
+  <li>Every cell whose band text has the same band number and carrier uses that one length and one beamwidth, on every site. <code>L18_F1</code> and <code>G18_F1</code> match. A beamwidth or length stored on the row is not applied while this option is on.</li>
+</ol>
+<p>Wide sectors are drawn first. Narrower, longer sectors are drawn on top, so a short wide fan does not hide a long narrow fan that points the same way.</p>
+<p>After you create the sectors, the message lists the global size of each band, longest first. On a full inventory with bands such as <code>L08_F1</code>, <code>L18_F1</code>, <code>L21_F1</code>, <code>L21_F2</code>, and <code>L26_F1</code>, and with a fixed length of 210 m and a fixed beamwidth of 65°, those five are about 204 m at 16°, 171 m at 30°, 161 m at 36°, 154 m at 41°, and 144 m at 50°. The widest of that group is <code>L26_F1</code>. <code>L08_F1</code> is the longest and the narrowest.</p>
+
+<h2>Coverage simulation</h2>
+<p>Zoom to the area first. The raster covers the current map view. A point layer is used as the transmitter location. A polygon layer is simulated from the centroid. A layer in another CRS is transformed to EPSG:4326.</p>
+<p>Azimuth, transmit power, and frequency are required. The other fields have defaults, and the plugin asks before using those defaults.</p>
+<table>
+  <tr><th>Role</th><th>Names the plugin recognises</th><th>Format</th><th>Meaning</th></tr>
+  <tr><td>Azimuth</td><td><code>Azimuth</code>, <code>Az</code></td><td>Degrees clockwise from north</td><td>Required. Direction of the antenna.</td></tr>
+  <tr><td>Transmit power</td><td><code>TxPower</code>, <code>Power</code>, <code>EIRP</code></td><td>dBm. Example: <code>46</code></td><td>Required. Transmit power used by the model.</td></tr>
+  <tr><td>Frequency</td><td><code>Frequency_MHz</code>, <code>Frequency</code>, <code>DLFreq</code></td><td>Megahertz. Example: <code>1800</code>, not <code>1.8</code></td><td>Required. Values that look like gigahertz raise a warning.</td></tr>
+  <tr><td>Antenna height</td><td><code>HBA</code>, <code>AntennaHeight</code>, <code>Height</code></td><td>Metres above ground. Example: <code>30</code></td><td>Default 30 m when the column is empty.</td></tr>
+  <tr><td>Beamwidth</td><td><code>Beamwidth</code>, <code>HBW</code></td><td>Degrees. Example: <code>65</code></td><td>Default 65° when the column is empty.</td></tr>
+  <tr><td>Antenna gain</td><td><code>AntennaGain</code>, <code>Gain</code></td><td>dBi. Example: <code>17</code></td><td>Default 17 dBi when the column is empty.</td></tr>
+  <tr><td>Band</td><td><code>Band</code>, <code>FreqBand</code>, <code>Carrier</code></td><td>Text. Example: <code>L18</code></td><td>Each distinct value becomes its own group of rasters. An empty column is treated as one band named <code>all</code>. This column is separate from a column named <code>Beamwidth</code>.</td></tr>
+  <tr><td>PRB count</td><td><code>NRB</code>, <code>PRB</code>, <code>NumPRB</code></td><td>Integer. Example: <code>100</code></td><td>Resource blocks used to turn transmit power into RSRP. The spinner (default 100) is used when the cell has no value. The WiFi model does not use this value.</td></tr>
+  <tr><td>Propagation model</td><td><code>Model</code>, <code>ModelName</code>, <code>PropModel</code></td><td>See the list below</td><td>A recognised value on the row is used. Otherwise the default model in the window is used.</td></tr>
+</table>
+<p>The default model starts as <strong>3GPP urban macro, non line of sight</strong>. If the layer has a model column, the most common recognised value is selected for you. Names may contain spaces or underscores. These are recognised:</p>
+<ul>
+  <li>3GPP urban macro, line of sight and non line of sight (<code>3GPP_UMA_LOS</code>, <code>3GPP_UMA_NLOS</code>)</li>
+  <li>3GPP urban micro, line of sight and non line of sight</li>
+  <li>NB-IoT urban macro, line of sight and non line of sight</li>
+  <li>Free-space path loss (<code>FSPL</code>)</li>
+  <li>Okumura-Hata urban</li>
+  <li>WiFi (<code>WiFi</code>, <code>WLAN</code>). Indoor RSSI from ITU-R P.1238. Frequency is megahertz, for example <code>2400</code> or <code>5500</code>.</li>
+</ul>
+<p>NB-IoT repetitions add <code>10 log10(N)</code> dB only when the model name is an NB-IoT model. The repetition spinner defaults to 2.</p>
+<p>A cellular model writes one RSRP raster for each band. The WiFi model writes one WiFi RSSI raster for each band. SINR and throughput are not written. Simulation distance defaults to 2 km and pixel size to 50 m. A run above about 1.2 million pixels asks you to continue. A run above 8 million pixels is refused. Pixels with no coverage are transparent. Shadow fading is random, so two runs are close but not identical. The result is a planning estimate.</p>
+
+<h2>Database</h2>
+<p>This tab is optional. Create sites and coverage simulation do not need it. It needs the Python packages <code>sqlalchemy</code> and <code>pymysql</code> inside QGIS.</p>
+<table>
+  <tr><th>Field</th><th>Format</th><th>Meaning</th></tr>
+  <tr><td>Host</td><td>Server name or address you are allowed to use</td><td>MySQL server. Nothing is filled in by the plugin.</td></tr>
+  <tr><td>Port</td><td>Integer, usually <code>3306</code></td><td>MySQL port.</td></tr>
+  <tr><td>User and password</td><td>Your own login</td><td>Used only for the connection. The password is saved only if you check Remember password.</td></tr>
+  <tr><td>Database</td><td>Schema name</td><td>Optional. Leave it blank to use the server default.</td></tr>
+  <tr><td>SQL</td><td>One <code>SELECT</code></td><td>The box starts with a generic example that reads a table named <code>cells</code>. Replace it with your own query. It does not contain a server name, user, or password.</td></tr>
+  <tr><td>Longitude and latitude columns</td><td>Column names in the query result. Defaults: <code>Longitude</code>, <code>Latitude</code></td><td>Decimal degrees. If the names are missing, the table is still added, without points.</td></tr>
+  <tr><td>Layer name</td><td>Text</td><td>Name of the layer added to the project.</td></tr>
+</table>
+
+<h2>Install and licence</h2>
+<p>QGIS 3.22 or newer. Zip this plugin folder so <code>metadata.txt</code> sits inside the top folder of the zip. In QGIS choose Plugins, Manage and Install Plugins, Install from ZIP.</p>
+<p>Developer: Ali Asgher Mansoor Habiby. Contact: <a href="https://www.linkedin.com/in/aamhabiby">www.linkedin.com/in/aamhabiby</a></p>
+</body>
+</html>
