@@ -1855,7 +1855,7 @@ class TelecomSiteCreator:
             QgsMessageLog.logMessage(
                 "Temporary file was left in place: {0}".format(exc),
                 LOG_NAME,
-                Qgis.Warning,
+                Qgis.MessageLevel.Warning,
             )
 
     def load_csv_as_layer(
