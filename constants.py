@@ -13,7 +13,7 @@ option) any later version.
 DISTOFFSET = (
     10  # metres added per technology so stacked sector layers can be told apart
 )
-APPVERSION = "1.3.2"
+APPVERSION = "1.3.3"
 
 # Example only. Replace it with a SELECT against a database you are allowed to use.
 # Latitude and Longitude are the names the Database tab looks for by default.

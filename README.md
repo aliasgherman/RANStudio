@@ -154,6 +154,10 @@ To upload a new version to the QGIS plugin repository, zip this folder so `metad
 
 ## Changelog
 
+### 1.3.3
+
+- Added QGIS 4 compatibility
+
 ### 1.3.2
 
 - Qt6 compatibility checks 
